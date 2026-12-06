@@ -228,11 +228,12 @@
                     <Border x:Name="Bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
-                        <Grid Margin="{TemplateBinding Padding}">
+                        <Grid>
                             <TextBlock x:Name="Placeholder" Visibility="Collapsed" IsHitTestVisible="False"
+                                       Margin="{TemplateBinding Padding}" Padding="2,0,0,0"
                                        Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                       Foreground="{DynamicResource TextFaint}" TextWrapping="Wrap" Margin="2,0,0,0" />
-                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" />
+                                       Foreground="{DynamicResource TextFaint}" TextWrapping="Wrap" />
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Padding="{TemplateBinding Padding}" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
