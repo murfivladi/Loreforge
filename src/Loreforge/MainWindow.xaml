@@ -358,7 +358,7 @@
                         <!-- Заметки -->
                         <DockPanel x:Name="NotesPanel" Grid.Row="1" Visibility="Collapsed">
                             <TextBox x:Name="NotesBox" Margin="14,0,14,10" AcceptsReturn="True" TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" SpellCheck.IsEnabled="True"
+                                     VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True" Language="ru-RU"
                                      Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                      Tag="Заметки к сцене: идеи, что проверить, что перевести…" />
                         </DockPanel>
@@ -411,13 +411,13 @@
                                 </ListBox>
 
                                 <TextBlock Text="Другие имена" Style="{StaticResource FieldLabel}" Margin="0,8,0,6" />
-                                <TextBox Text="{Binding AliasesText, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap"
+                                <TextBox Text="{Binding AliasesText, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" Language="ru-RU"
                                          Tag="Прозвища, перевод, другие формы — через запятую" />
 
                                 <TextBlock Text="Описание" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="280"
-                                         VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True"
+                                         VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="True" Language="ru-RU"
                                          Tag="Кто это, как выглядит, чего хочет…" />
 
                                 <TextBlock x:Name="BacklinksHeader" Style="{StaticResource Caption}" Margin="2,22,0,8" />

@@ -1095,18 +1095,32 @@ public partial class MainWindow : Window
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     }
 
-    private void Save(string file) => SaveElement(this, file);
-
-    private static void SaveElement(Window w, string file)
+    /// <summary>Снимок окна в «честном» размере 1440×880, даже если экран сервера CI меньше.</summary>
+    private void Save(string file)
     {
-        var root = (FrameworkElement)w.Content;
+        var size = new Size(1440, 880);
+        var root = (FrameworkElement)VisualTreeHelper.GetChild(this, 0);
+        root.Measure(size);
+        root.Arrange(new Rect(size));
+        root.UpdateLayout();
+        _highlighter?.InvalidateVisual();
+        root.UpdateLayout();
+        SaveElement(this, file, size);
+        InvalidateMeasure();
+    }
+
+    private static void SaveElement(Window w, string file, Size? forced = null)
+    {
+        // Корень шаблона окна: в нём есть AdornerDecorator, значит попадёт и подсветка имён
+        var root = (FrameworkElement)VisualTreeHelper.GetChild(w, 0);
+        var size = forced ?? new Size(root.ActualWidth, root.ActualHeight);
         var dpi = VisualTreeHelper.GetDpi(root);
-        var width = (int)Math.Ceiling(root.ActualWidth * dpi.DpiScaleX);
-        var height = (int)Math.Ceiling(root.ActualHeight * dpi.DpiScaleY);
+        var width = (int)Math.Ceiling(size.Width * dpi.DpiScaleX);
+        var height = (int)Math.Ceiling(size.Height * dpi.DpiScaleY);
         var rtb = new RenderTargetBitmap(width, height, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         var bg = new DrawingVisual();
         using (var dc = bg.RenderOpen())
-            dc.DrawRectangle(w.Background, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            dc.DrawRectangle(w.Background, null, new Rect(size));
         rtb.Render(bg);
         rtb.Render(root);
         var enc = new PngBitmapEncoder();

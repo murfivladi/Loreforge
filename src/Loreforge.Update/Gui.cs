@@ -28,7 +28,7 @@ internal sealed class GuiState
 /// </summary>
 internal static unsafe partial class Gui
 {
-    private const int W = 560, H = 360;
+    private const int W = 560, H = 388;
 
     // Палитра (как в тёмной теме приложения), 0xRRGGBB
     private const uint CBg = 0x18171F, CBg3 = 0x282733, CBg4 = 0x363543, CLine = 0x3B3A48,
@@ -330,9 +330,11 @@ internal static unsafe partial class Gui
         GdipSetPixelOffsetMode(g, 4);
 
         // Мягкое золотое свечение в правом верхнем углу
-        FillEllipse(g, Argb(10, CAccent), width - S(250), -S(260), S(520), S(520));
-        FillEllipse(g, Argb(10, CAccent), width - S(170), -S(180), S(360), S(360));
-        FillEllipse(g, Argb(12, CAccent), width - S(100), -S(110), S(220), S(220));
+        for (var i = 0; i < 14; i++)
+        {
+            var r = 300 - i * 18;
+            FillEllipse(g, Argb(3, CAccent), width - S(60) - S(r), -S(70) - S(r), S(r * 2), S(r * 2));
+        }
 
         // Подложка под иконку
         FillRoundRect(g, Argb(255, CBg3), S(40), S(40), S(72), S(72), S(18));
