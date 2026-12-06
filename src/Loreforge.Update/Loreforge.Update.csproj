@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Update.exe — апдейтер и деинсталлятор. Лежит в корне папки установки.
+    В CI публикуется с -p:PublishAot=true: один нативный exe без зависимостей от .NET.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Update</AssemblyName>
+    <RootNamespace>Loreforge.Update</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <IsAotCompatible>true</IsAotCompatible>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Loreforge\Assets\loreforge.ico</ApplicationIcon>
+  </PropertyGroup>
+
+</Project>

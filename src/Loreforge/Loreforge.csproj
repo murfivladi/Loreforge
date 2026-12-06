@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Loreforge</AssemblyName>
+    <RootNamespace>Loreforge</RootNamespace>
+    <ApplicationIcon>Assets\loreforge.ico</ApplicationIcon>
+    <!-- ThemeMode (Fluent, как в Windows 11) пока помечен как experimental -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
+    <Resource Include="Assets\loreforge.ico" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,112 @@
+# Сборка и публикация релиза.
+#   git tag v0.2.0 && git push origin v0.2.0
+# → собирает Loreforge, Update.exe и LoreforgeSetup.exe и выкладывает их в GitHub Releases.
+# Установленные копии увидят новую версию и предложат обновиться.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:   # ручной запуск: только сборка, без публикации релиза
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Версия
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            $v = "0.0.$env:GITHUB_RUN_NUMBER"
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+([-+].*)?$') { throw "Тег должен выглядеть как v1.2.3, получено: $env:GITHUB_REF_NAME" }
+          "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
+          Write-Host "Версия: $v"
+
+      - name: Update.exe (NativeAOT)
+        run: >
+          dotnet publish src/Loreforge.Update/Loreforge.Update.csproj -c Release -r win-x64
+          -p:PublishAot=true -p:Version=${{ env.VERSION }}
+          -o out/update
+
+      - name: Loreforge.exe
+        run: >
+          dotnet publish src/Loreforge/Loreforge.csproj -c Release -r win-x64
+          --no-self-contained
+          -p:PublishSingleFile=true -p:PublishReadyToRun=true
+          -p:Version=${{ env.VERSION }} -p:UpdateRepo=${{ github.repository }}
+          -o out/app
+
+      - name: Архив приложения
+        shell: pwsh
+        run: |
+          Copy-Item out/update/Update.exe out/app/
+          Remove-Item out/app/*.pdb -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path out/app/* -DestinationPath dist/Loreforge-win-x64.zip -CompressionLevel Optimal
+          Get-ChildItem out/app | Format-Table Name, Length
+
+      - name: LoreforgeSetup.exe (NativeAOT + встроенный архив)
+        shell: pwsh
+        run: >
+          dotnet publish src/Loreforge.Setup/Loreforge.Setup.csproj -c Release -r win-x64
+          -p:PublishAot=true -p:Version=${{ env.VERSION }}
+          "-p:Payload=$((Resolve-Path dist/Loreforge-win-x64.zip).Path)"
+          -o out/setup
+
+      - name: Контрольные суммы
+        shell: pwsh
+        run: |
+          Copy-Item out/setup/LoreforgeSetup.exe dist/
+          $lines = Get-ChildItem dist -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          }
+          $lines | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Артефакты сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loreforge-${{ env.VERSION }}
+          path: dist/*
+
+      - name: Публикация в GitHub Releases
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = (Get-ChildItem dist -File).FullName
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --clobber
+          } else {
+            $opts = @('--title', "Loreforge $env:VERSION", '--generate-notes')
+            if ($env:VERSION -match '-') { $opts += '--prerelease' }
+            gh release create $tag @files @opts
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Не удалось опубликовать релиз" }

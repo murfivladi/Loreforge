@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    Общие настройки для всех проектов.
+    Version и UpdateRepo в CI подставляются автоматически:
+      -p:Version=1.2.3  (из git-тега v1.2.3)
+      -p:UpdateRepo=owner/repo  (из github.repository)
+  -->
+  <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">0.1.0</Version>
+    <UpdateRepo Condition="'$(UpdateRepo)' == ''">OWNER/Loreforge</UpdateRepo>
+
+    <Product>Loreforge</Product>
+    <Company>Vlad Editore</Company>
+    <Copyright>© Vlad Editore</Copyright>
+
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+</Project>

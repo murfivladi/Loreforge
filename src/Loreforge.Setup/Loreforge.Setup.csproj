@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    LoreforgeSetup.exe — инсталлятор. Тот же код, что и Update.exe,
+    плюс встроенный архив приложения (payload.zip), который CI передаёт через -p:Payload=...
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>LoreforgeSetup</AssemblyName>
+    <RootNamespace>Loreforge.Update</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- asInvoker обязателен: иначе Windows по слову "Setup" в имени сама запросит права администратора -->
+    <ApplicationManifest>..\Loreforge.Update\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Loreforge\Assets\loreforge.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Loreforge.Update\**\*.cs" Exclude="..\Loreforge.Update\obj\**;..\Loreforge.Update\bin\**" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Payload)' != ''">
+    <EmbeddedResource Include="$(Payload)" LogicalName="payload.zip" />
+  </ItemGroup>
+
+</Project>
