@@ -133,7 +133,12 @@ public static class UpdateService
             throw new InvalidDataException("Контрольная сумма не совпала — файл обновления повреждён. Попробуйте ещё раз.");
         }
 
-        var psi = new ProcessStartInfo(Path.Combine(root, "Update.exe")) { UseShellExecute = false };
+        // Рабочая папка — НЕ current\: иначе Windows не даст апдейтеру переименовать её
+        var psi = new ProcessStartInfo(Path.Combine(root, "Update.exe"))
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetTempPath(),
+        };
         psi.ArgumentList.Add("--apply");
         psi.ArgumentList.Add(zipPath);
         psi.ArgumentList.Add("--pid");

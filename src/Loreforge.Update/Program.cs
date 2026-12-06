@@ -37,6 +37,10 @@ internal static class Program
     {
         try
         {
+            // Важно: процесс, у которого рабочая папка внутри current\, не даёт Windows переименовать current.
+            // Апдейтер наследует рабочую папку от Loreforge.exe, поэтому сразу уходим во временную папку.
+            try { Directory.SetCurrentDirectory(Path.GetTempPath()); } catch { }
+
             Log.Write($"--- {AppName} setup/update {Version}: {string.Join(' ', args)}");
 
             if (Arg(args, "--render-preview") is { } previewDir)
@@ -325,8 +329,17 @@ internal static class Layout
             throw new InvalidDataException($"В архиве обновления нет {Program.AppExe}.");
         }
 
-        if (Directory.Exists(current))
-            Files.Retry(() => Directory.Move(current, old));
+        if (Directory.Exists(current) && !TryMoveDir(current, old))
+        {
+            // Папку current держит какой-то процесс (её рабочая папка или открытый проводник).
+            // Переименовать саму папку нельзя, но её содержимое — можно: меняем файлы поштучно.
+            Log.Write("Swap: current занята, переношу содержимое поштучно");
+            SwapContents(current, next, old);
+            Files.TryDeleteDir(next);
+            Files.TryDeleteDir(old);
+            progress?.Invoke(1);
+            return;
+        }
 
         try
         {
@@ -341,6 +354,57 @@ internal static class Layout
 
         Files.TryDeleteDir(old);
         progress?.Invoke(1);
+    }
+
+    private static bool TryMoveDir(string from, string to)
+    {
+        try
+        {
+            Files.Retry(() => Directory.Move(from, to), 12);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write("TryMoveDir: " + ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Старое содержимое current → current.old, новое из current.new → current. При сбое — откат.</summary>
+    private static void SwapContents(string current, string next, string old)
+    {
+        Directory.CreateDirectory(old);
+        var moved = new List<(string From, string To)>();
+        try
+        {
+            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                var target = Path.Combine(old, Path.GetFileName(entry));
+                if (Directory.Exists(entry)) Files.Retry(() => Directory.Move(entry, target));
+                else Files.Retry(() => File.Move(entry, target));
+                moved.Add((entry, target));
+            }
+            foreach (var entry in Directory.EnumerateFileSystemEntries(next))
+            {
+                var target = Path.Combine(current, Path.GetFileName(entry));
+                if (Directory.Exists(entry)) Files.Retry(() => Directory.Move(entry, target));
+                else Files.Retry(() => File.Move(entry, target));
+            }
+        }
+        catch
+        {
+            // Откат: убираем частично перенесённое новое и возвращаем старое
+            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                if (moved.Any(m => string.Equals(m.From, entry, StringComparison.OrdinalIgnoreCase))) continue;
+                try { if (Directory.Exists(entry)) Directory.Delete(entry, true); else File.Delete(entry); } catch { }
+            }
+            foreach (var (from, to) in moved)
+            {
+                try { if (Directory.Exists(to)) Directory.Move(to, from); else File.Move(to, from, overwrite: true); } catch { }
+            }
+            throw;
+        }
     }
 
     private static void Extract(string zipPath, string target, Action<double>? progress)
