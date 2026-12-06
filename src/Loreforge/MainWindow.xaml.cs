@@ -78,7 +78,11 @@ public partial class MainWindow : Window
         Model.AnyChanged += OnModelChanged;
         Closing += OnClosing;
         Loaded += OnLoaded;
-        SourceInitialized += (_, _) => ThemeService.StyleWindowFrame(this);
+        SourceInitialized += (_, _) =>
+        {
+            ThemeService.StyleWindowFrame(this);
+            if (App.ScreenshotMode) AllowOversizeWindow();
+        };
         StateChanged += (_, _) => UpdateWindowState();
         ThemeService.Changed += () => { UpdateThemeButton(); _highlighter?.Refresh(); };
         UpdateThemeButton();
@@ -1095,18 +1099,27 @@ public partial class MainWindow : Window
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     }
 
-    /// <summary>Снимок окна в «честном» размере 1440×880, даже если экран сервера CI меньше.</summary>
     private void Save(string file)
     {
-        var size = new Size(1440, 880);
-        var root = (FrameworkElement)VisualTreeHelper.GetChild(this, 0);
-        root.Measure(size);
-        root.Arrange(new Rect(size));
-        root.UpdateLayout();
         _highlighter?.InvalidateVisual();
-        root.UpdateLayout();
-        SaveElement(this, file, size);
-        InvalidateMeasure();
+        UpdateLayout();
+        SaveElement(this, file);
+    }
+
+    /// <summary>В режиме скриншотов разрешаем окну быть больше экрана сервера CI (1024×768).</summary>
+    private void AllowOversizeWindow()
+    {
+        var src = (System.Windows.Interop.HwndSource)PresentationSource.FromVisual(this);
+        src.AddHook((nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) =>
+        {
+            if (msg == 0x0024) // WM_GETMINMAXINFO
+            {
+                System.Runtime.InteropServices.Marshal.WriteInt32(lParam, 32, 4000); // ptMaxTrackSize.x
+                System.Runtime.InteropServices.Marshal.WriteInt32(lParam, 36, 4000); // ptMaxTrackSize.y
+                handled = true;
+            }
+            return 0;
+        });
     }
 
     private static void SaveElement(Window w, string file, Size? forced = null)
@@ -1114,6 +1127,7 @@ public partial class MainWindow : Window
         // Корень шаблона окна: в нём есть AdornerDecorator, значит попадёт и подсветка имён
         var root = (FrameworkElement)VisualTreeHelper.GetChild(w, 0);
         var size = forced ?? new Size(root.ActualWidth, root.ActualHeight);
+        if (size.Width < 1 || size.Height < 1) return;
         var dpi = VisualTreeHelper.GetDpi(root);
         var width = (int)Math.Ceiling(size.Width * dpi.DpiScaleX);
         var height = (int)Math.Ceiling(size.Height * dpi.DpiScaleY);

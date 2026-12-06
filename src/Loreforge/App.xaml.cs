@@ -51,6 +51,10 @@ public partial class App : Application
 
         if (ScreenshotMode)
         {
+            window.Left = 0;
+            window.Top = 0;
+            window.Width = 1440;
+            window.Height = 880;
             var dir = args[shotIndex + 1];
             try
             {
