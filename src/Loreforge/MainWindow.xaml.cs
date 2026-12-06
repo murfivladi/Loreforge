@@ -78,11 +78,7 @@ public partial class MainWindow : Window
         Model.AnyChanged += OnModelChanged;
         Closing += OnClosing;
         Loaded += OnLoaded;
-        SourceInitialized += (_, _) =>
-        {
-            ThemeService.StyleWindowFrame(this);
-            if (App.ScreenshotMode) AllowOversizeWindow();
-        };
+        SourceInitialized += (_, _) => ThemeService.StyleWindowFrame(this);
         StateChanged += (_, _) => UpdateWindowState();
         ThemeService.Changed += () => { UpdateThemeButton(); _highlighter?.Refresh(); };
         UpdateThemeButton();
@@ -1099,42 +1095,41 @@ public partial class MainWindow : Window
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     }
 
+    private double _shotScale = 1;
+
+    /// <summary>
+    /// Экран сервера CI меньше окна (1024×768), поэтому раскладку считаем для 1440×880,
+    /// уменьшаем её LayoutTransform-ом до размеров окна, а снимаем с обратным масштабом —
+    /// получается честный кадр 1440×880.
+    /// </summary>
     private void Save(string file)
     {
+        var root = (FrameworkElement)VisualTreeHelper.GetChild(this, 0);
+        var k = Math.Min(1, Math.Min(root.ActualWidth / 1440, root.ActualHeight / 880));
+        if (Math.Abs(k - 1) > 0.001 && k > 0.1)
+        {
+            _shotScale *= k;
+            root.LayoutTransform = new ScaleTransform(_shotScale, _shotScale);
+            UpdateLayout();
+        }
         _highlighter?.InvalidateVisual();
         UpdateLayout();
-        SaveElement(this, file);
+        SaveElement(this, file, _shotScale);
     }
 
-    /// <summary>В режиме скриншотов разрешаем окну быть больше экрана сервера CI (1024×768).</summary>
-    private void AllowOversizeWindow()
-    {
-        var src = (System.Windows.Interop.HwndSource)PresentationSource.FromVisual(this);
-        src.AddHook((nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) =>
-        {
-            if (msg == 0x0024) // WM_GETMINMAXINFO
-            {
-                System.Runtime.InteropServices.Marshal.WriteInt32(lParam, 32, 4000); // ptMaxTrackSize.x
-                System.Runtime.InteropServices.Marshal.WriteInt32(lParam, 36, 4000); // ptMaxTrackSize.y
-                handled = true;
-            }
-            return 0;
-        });
-    }
-
-    private static void SaveElement(Window w, string file, Size? forced = null)
+    private static void SaveElement(Window w, string file, double scale = 1)
     {
         // Корень шаблона окна: в нём есть AdornerDecorator, значит попадёт и подсветка имён
         var root = (FrameworkElement)VisualTreeHelper.GetChild(w, 0);
-        var size = forced ?? new Size(root.ActualWidth, root.ActualHeight);
-        if (size.Width < 1 || size.Height < 1) return;
+        if (root.ActualWidth < 1 || root.ActualHeight < 1) return;
         var dpi = VisualTreeHelper.GetDpi(root);
-        var width = (int)Math.Ceiling(size.Width * dpi.DpiScaleX);
-        var height = (int)Math.Ceiling(size.Height * dpi.DpiScaleY);
-        var rtb = new RenderTargetBitmap(width, height, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        // ActualWidth — размер до LayoutTransform (1440), а рисуется уменьшенная копия: компенсируем через DPI
+        var width = (int)Math.Round(root.ActualWidth * dpi.DpiScaleX);
+        var height = (int)Math.Round(root.ActualHeight * dpi.DpiScaleY);
+        var rtb = new RenderTargetBitmap(width, height, 96 * dpi.DpiScaleX / scale, 96 * dpi.DpiScaleY / scale, PixelFormats.Pbgra32);
         var bg = new DrawingVisual();
         using (var dc = bg.RenderOpen())
-            dc.DrawRectangle(w.Background, null, new Rect(size));
+            dc.DrawRectangle(w.Background, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
         rtb.Render(bg);
         rtb.Render(root);
         var enc = new PngBitmapEncoder();
