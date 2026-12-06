@@ -73,23 +73,59 @@ public sealed class Chapter : Node
     public ObservableCollection<Scene> Scenes { get; set; } = [];
 }
 
+public enum SceneStatus { Draft, Revision, Done }
+
 public sealed class Scene : Node
 {
+    /// <summary>Языки текущего мира — нужны для пометки «нет перевода».</summary>
+    public static IReadOnlyList<string> Languages { get; set; } = ["it", "ru"];
+
     private string _notes = "";
+    private SceneStatus _status = SceneStatus.Draft;
 
     /// <summary>Текст сцены по языкам: "it" → "...", "ru" → "...".</summary>
     public Dictionary<string, string> Text { get; set; } = [];
 
     public string Notes { get => _notes; set => Set(ref _notes, value); }
 
+    public SceneStatus Status
+    {
+        get => _status;
+        set { if (Set(ref _status, value)) Raise(nameof(StatusColor)); }
+    }
+
     public string GetText(string lang) => Text.TryGetValue(lang, out var t) ? t : "";
 
     public void SetText(string lang, string value)
     {
+        var hadHint = TranslationHint;
         if (GetText(lang) == value) return;
         Text[lang] = value;
         Touch(this, nameof(Text));
+        if (hadHint != TranslationHint) Raise(nameof(TranslationHint));
     }
 
     [JsonIgnore] public bool HasAnyText => Text.Values.Any(t => !string.IsNullOrWhiteSpace(t));
+
+    /// <summary>"RU" — если на итальянском текст есть, а на русском нет (и наоборот).</summary>
+    [JsonIgnore]
+    public string TranslationHint
+    {
+        get
+        {
+            if (!HasAnyText) return "";
+            var missing = Languages.Where(l => string.IsNullOrWhiteSpace(GetText(l))).ToList();
+            return missing.Count == 0 ? "" : string.Join(" ", missing.Select(l => l.ToUpperInvariant()));
+        }
+    }
+
+    [JsonIgnore]
+    public string StatusColor => Status switch
+    {
+        SceneStatus.Done => "#4CAF7A",
+        SceneStatus.Revision => "#D9A441",
+        _ => "#7C7889",
+    };
+
+    public void RefreshTranslationHint() => Raise(nameof(TranslationHint));
 }

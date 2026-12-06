@@ -1,0 +1,75 @@
+# Снимки интерфейса: приложение (тёмная/светлая тема, поиск, кодекс, диалог) и все экраны установщика.
+# Картинки складываются в ветку ci-screenshots и в артефакт сборки — так дизайн можно проверить без Windows под рукой.
+name: UI preview
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-preview
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Сборка
+        run: |
+          dotnet publish src/Loreforge/Loreforge.csproj -c Release -r win-x64 --no-self-contained -o out/app
+          dotnet publish src/Loreforge.Update/Loreforge.Update.csproj -c Release -r win-x64 -o out/update
+
+      - name: Снимки приложения
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $p = Start-Process out/app/Loreforge.exe -PassThru -ArgumentList @(
+            '--screenshots', "$PWD\shots", "$PWD\samples\Demo.loreforge")
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Приложение не завершилось за 3 минуты' }
+          if (Test-Path shots/error.txt) { Get-Content shots/error.txt; throw 'Ошибка при снятии скриншотов' }
+          Get-ChildItem shots
+
+      - name: Снимки установщика
+        shell: pwsh
+        run: |
+          $p = Start-Process out/update/Update.exe -PassThru -ArgumentList @('--render-preview', "$PWD\shots")
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'Превью установщика зависло' }
+          Get-ChildItem shots
+
+      - name: BMP → PNG
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem shots -Filter *.bmp | ForEach-Object {
+            $img = [System.Drawing.Image]::FromFile($_.FullName)
+            $img.Save(($_.FullName -replace '\.bmp$', '.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+            $img.Dispose()
+            Remove-Item $_.FullName
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-preview
+          path: shots/*
+
+      - name: Публикация в ветку ci-screenshots
+        shell: pwsh
+        run: |
+          Set-Location shots
+          "Снимки для коммита ${{ github.sha }}" | Set-Content README.md
+          git init -q -b ci-screenshots
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "UI preview ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots

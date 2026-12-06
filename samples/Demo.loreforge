@@ -1,0 +1,175 @@
+{
+  "SchemaVersion": 1,
+  "Name": "Il fumo della Kalsa · демо",
+  "Languages": [
+    "it",
+    "ru"
+  ],
+  "Books": [
+    {
+      "Id": "4ba8bbd0-2384-43ea-b7c1-86a1dafe7e43",
+      "Title": "Il fumo della Kalsa",
+      "Chapters": [
+        {
+          "Id": "863672de-a051-458b-b2d3-3113deb293d6",
+          "Title": "Capitolo 1 · La chiave",
+          "Scenes": [
+            {
+              "Id": "1daa1cc1-b280-4d11-aed6-f9c6e15c4545",
+              "Title": "Il fumo della Kalsa",
+              "Status": "Done",
+              "Notes": "Проверить: в каком году закрыли рынок на виа Аллоро?",
+              "Text": {
+                "it": "Il fumo saliva dalla Kalsa come un pensiero che nessuno voleva finire. Rosalia Greco si fermò all'angolo di via Alloro e guardò le finestre chiuse del palazzo: da tre giorni nessuno apriva quelle persiane.\n\nNino Ferrante l'aspettava davanti al forno, con le mani ancora bianche di farina. «Commissaria, l'ho trovata dentro il pane», disse, e le porse una chiave d'ottone, piccola e pesante come una promessa.\n\nSopra i tetti di Palermo il cielo era limpido. Solo lontano, oltre il mare di case, l'Etna fumava piano, indifferente a tutto.",
+                "ru": "Дым поднимался над Кальсой, как мысль, которую никто не хотел додумать. Розалия Греко остановилась на углу виа Аллоро и посмотрела на закрытые окна палаццо: уже три дня никто не открывал эти ставни.\n\nНино Ферранте ждал её у пекарни, руки ещё белые от муки. «Синьора комиссар, я нашёл это в хлебе», — сказал он и протянул ей латунный ключ, маленький и тяжёлый, как обещание.\n\nНад крышами Палермо небо было чистым. Только далеко, за морем домов, тихо дымилась Этна, равнодушная ко всему."
+              }
+            },
+            {
+              "Id": "212f5434-2e49-4bb3-91ff-afa34a2fd358",
+              "Title": "Il fornaio",
+              "Status": "Revision",
+              "Notes": "",
+              "Text": {
+                "it": "Il forno di Nino Ferrante apriva alle quattro. A quell'ora la Kalsa era ancora un paese a parte: gatti, campane lontane, il primo motorino.\n\n«Chi porta il pane a Don Calò?» chiese Rosalia.\n«Io. Tutti i giorni da vent'anni. Ma martedì la porta era aperta e lui non c'era.»\n\nRosalia rigirò la chiave d'ottone tra le dita. Sul manico era inciso un fiore di gelsomino.",
+                "ru": "Пекарня Нино Ферранте открывалась в четыре. В этот час Кальса была отдельной страной: кошки, далёкие колокола, первый мопед.\n\n«Кто носит хлеб дону Кало?» — спросила Розалия.\n«Я. Каждый день, двадцать лет. Но во вторник дверь была открыта, а его не было».\n\nРозалия повертела латунный ключ в пальцах. На головке был выгравирован цветок жасмина."
+              }
+            },
+            {
+              "Id": "09fa7a0a-60e3-4809-a532-c8ee5ae3b440",
+              "Title": "La bottega di Don Calò",
+              "Status": "Draft",
+              "Notes": "Перевести на русский к пятнице.",
+              "Text": {
+                "it": "La bottega di Don Calò Messina odorava di cera e di carta vecchia. Specchi, santi di legno, mappe dell'Etna disegnate a mano da qualcuno che non l'aveva mai vista.\n\nDietro il bancone, un registro aperto. L'ultima riga, scritta in fretta: «Confraternita del Gelsomino — consegna rimandata».",
+                "ru": ""
+              }
+            }
+          ]
+        },
+        {
+          "Id": "b10de063-79ee-45d9-a232-9696385ab977",
+          "Title": "Capitolo 2 · Il Festino",
+          "Scenes": [
+            {
+              "Id": "64989e51-cb31-4dcb-9f6b-98560cffe5da",
+              "Title": "Notte di luglio",
+              "Status": "Draft",
+              "Notes": "",
+              "Text": {
+                "it": "Luglio. Il Festino riempiva Palermo di luci e di voci, e in mezzo alla folla Rosalia Greco cercava un uomo che non voleva essere trovato.",
+                "ru": ""
+              }
+            },
+            {
+              "Id": "e30e0b76-c23c-4b3a-836a-001725789692",
+              "Title": "Lettera da Catania",
+              "Status": "Draft",
+              "Notes": "",
+              "Text": {
+                "it": "",
+                "ru": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Entities": [
+    {
+      "Id": "ce4ebae4-900f-44bf-a281-50b63538aa7a",
+      "Name": "Rosalia Greco",
+      "Type": "Character",
+      "Aliases": [
+        "Rosalia",
+        "Розалия Греко",
+        "Розалия"
+      ],
+      "Description": "Комиссар полиции Палермо, 41 год. Выросла в Кальсе, ушла оттуда в девятнадцать и вернулась на службу. Не верит совпадениям."
+    },
+    {
+      "Id": "a5c6f739-f872-467a-9f5c-355eb7c621e3",
+      "Name": "Nino Ferrante",
+      "Type": "Character",
+      "Aliases": [
+        "Nino",
+        "Нино Ферранте",
+        "Нино"
+      ],
+      "Description": "Пекарь из Кальсы. Знает всех соседей по тому, какой хлеб они берут."
+    },
+    {
+      "Id": "c9de955a-5bd5-427e-8214-717de49cb848",
+      "Name": "Don Calò Messina",
+      "Type": "Character",
+      "Aliases": [
+        "Don Calò",
+        "дон Кало"
+      ],
+      "Description": "Антиквар, исчез во вторник. Торговал картами и старыми иконами."
+    },
+    {
+      "Id": "dc19394d-2671-408c-a05e-c893e13332bf",
+      "Name": "Kalsa",
+      "Type": "Place",
+      "Aliases": [
+        "Кальса"
+      ],
+      "Description": "Старый арабский квартал Палермо у моря."
+    },
+    {
+      "Id": "a186abff-2d36-4e22-a3ac-89a548e91a4b",
+      "Name": "Palermo",
+      "Type": "Place",
+      "Aliases": [
+        "Палермо"
+      ],
+      "Description": ""
+    },
+    {
+      "Id": "69b9f373-a0ec-461e-99a8-1739bb84ddf0",
+      "Name": "Etna",
+      "Type": "Place",
+      "Aliases": [
+        "Этна"
+      ],
+      "Description": "Вулкан. В романе — постоянный фон, как часы, которые никто не заводит."
+    },
+    {
+      "Id": "455f60c7-ee55-42f0-abfa-fa74b26fc384",
+      "Name": "via Alloro",
+      "Type": "Place",
+      "Aliases": [
+        "виа Аллоро"
+      ],
+      "Description": ""
+    },
+    {
+      "Id": "83631d89-e337-423d-a2ab-94ee1fd63b11",
+      "Name": "chiave d'ottone",
+      "Type": "Item",
+      "Aliases": [
+        "латунный ключ"
+      ],
+      "Description": "Найдена в хлебе. На головке выгравирован цветок жасмина."
+    },
+    {
+      "Id": "12912b58-e168-4738-aba0-815ecb58a60f",
+      "Name": "Confraternita del Gelsomino",
+      "Type": "Faction",
+      "Aliases": [
+        "Братство Жасмина"
+      ],
+      "Description": "Старое братство. Официально распущено в 1962 году."
+    },
+    {
+      "Id": "74a11c3c-a548-4ecd-aab4-766724e04ea7",
+      "Name": "Festino",
+      "Type": "Event",
+      "Aliases": [
+        "Фестино"
+      ],
+      "Description": "Праздник Святой Розалии, 14–15 июля."
+    }
+  ]
+}

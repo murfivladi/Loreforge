@@ -9,6 +9,8 @@ public sealed class Settings
     public string? LastFile { get; set; }
     public string Language { get; set; } = "it";
     public string? SkippedVersion { get; set; }
+    public AppTheme Theme { get; set; } = AppTheme.System;
+    public bool Maximized { get; set; }
 
     public static string Dir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Loreforge");

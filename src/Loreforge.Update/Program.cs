@@ -5,10 +5,11 @@ using System.Reflection;
 namespace Loreforge.Update;
 
 /// <summary>
-/// Один исполняемый файл — три режима:
-///   LoreforgeSetup.exe            → установка (если внутри есть payload.zip)
-///   Update.exe --apply zip --pid N [--restart]  → применить обновление
-///   Update.exe --uninstall [--silent]           → удалить программу
+/// Один исполняемый файл — несколько режимов:
+///   LoreforgeSetup.exe [--silent]                 → установка (если внутри есть payload.zip)
+///   Update.exe --apply zip --pid N [--restart]    → применить обновление
+///   Update.exe --uninstall [--silent]             → удалить программу
+///   Update.exe --render-preview dir               → нарисовать все экраны в BMP (для CI)
 ///
 /// Раскладка установки (права администратора не нужны):
 ///   %LocalAppData%\Programs\Loreforge\
@@ -38,11 +39,17 @@ internal static class Program
         {
             Log.Write($"--- {AppName} setup/update {Version}: {string.Join(' ', args)}");
 
+            if (Arg(args, "--render-preview") is { } previewDir)
+            {
+                Gui.RenderPreviews(previewDir);
+                return 0;
+            }
+
             if (Has(args, "--apply"))
             {
                 var zip = Arg(args, "--apply") ?? throw new ArgumentException("--apply требует путь к zip");
                 var pid = int.TryParse(Arg(args, "--pid"), out var p) ? p : 0;
-                return ApplyUpdate(zip, pid, Has(args, "--restart"));
+                return ApplyUpdate(zip, pid, Has(args, "--restart"), Has(args, "--silent"));
             }
 
             if (Has(args, "--uninstall"))
@@ -52,7 +59,13 @@ internal static class Program
             if (payload != null)
                 return Install(payload, Has(args, "--silent"));
 
-            Ui.Info($"Это служебная программа обновления {AppName}.\nЗапускайте {AppName} из меню «Пуск».");
+            Gui.Run(new GuiState
+            {
+                Heading = AppName,
+                Text = "Это служебная программа обновления. Запускайте Loreforge из меню «Пуск».",
+                Primary = "Закрыть",
+                OnPrimary = Gui.Close,
+            });
             return 0;
         }
         catch (Exception ex)
@@ -70,46 +83,83 @@ internal static class Program
         var dir = DefaultInstallDir;
         var currentExe = Path.Combine(dir, "current", AppExe);
         var reinstall = File.Exists(currentExe);
+        var needRuntime = !Runtime.IsDesktopRuntimeInstalled(DotnetMajor);
 
-        if (!silent && !Ui.Confirm(reinstall
-                ? $"{AppName} уже установлен. Установить версию {Version} поверх?\n\nВаши миры и настройки не затрагиваются."
-                : $"Установить {AppName} {Version}?\n\nПапка: {dir}\nПрава администратора не нужны."))
-            return 0;
-
-        if (!Runtime.IsDesktopRuntimeInstalled(DotnetMajor))
-        {
-            if (!silent && !Ui.Confirm(
-                    $"Для работы нужен .NET {DotnetMajor} Desktop Runtime от Microsoft (≈ 60 МБ).\n\n" +
-                    "Скачать и установить его сейчас? Windows попросит подтверждение."))
-                return 0;
-            Runtime.Install(DotnetMajor);
-        }
-
-        AppProcess.CloseAll(dir);
-
-        Directory.CreateDirectory(dir);
         var zipPath = Path.Combine(Path.GetTempPath(), $"{AppName}-setup-{Guid.NewGuid():N}.zip");
         using (var fs = File.Create(zipPath)) payload.CopyTo(fs);
-        try { Layout.Swap(dir, zipPath); }
-        finally { Files.TryDelete(zipPath); }
 
-        // Апдейтер — в корень папки установки
-        var updaterSrc = Path.Combine(dir, "current", "Update.exe");
-        var updaterDst = Path.Combine(dir, "Update.exe");
-        if (File.Exists(updaterSrc)) Files.Retry(() => File.Copy(updaterSrc, updaterDst, overwrite: true));
+        void Work(Action<string, double> report)
+        {
+            if (needRuntime)
+                Runtime.Install(DotnetMajor, (text, p) => report(text, p * 0.45));
 
-        Shell.CreateShortcuts(currentExe);
-        Registration.Register(dir, currentExe, Version);
-        Log.Write("install ok: " + dir);
+            double b = needRuntime ? 0.45 : 0;
+            report("Закрываю запущенный Loreforge…", b + 0.02);
+            AppProcess.CloseAll(dir);
 
-        if (!silent) Ui.Info($"{AppName} {Version} установлен.\nЯрлык — в меню «Пуск» и на рабочем столе.");
-        Process.Start(new ProcessStartInfo(currentExe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(currentExe)! });
-        return 0;
+            Directory.CreateDirectory(dir);
+            Layout.Swap(dir, zipPath, p => report("Копирую файлы…", b + 0.05 + p * (0.85 - b)));
+
+            var updaterSrc = Path.Combine(dir, "current", "Update.exe");
+            var updaterDst = Path.Combine(dir, "Update.exe");
+            if (File.Exists(updaterSrc)) Files.Retry(() => File.Copy(updaterSrc, updaterDst, overwrite: true));
+
+            report("Создаю ярлыки…", 0.92);
+            Shell.CreateShortcuts(currentExe);
+            report("Регистрирую программу…", 0.97);
+            Registration.Register(dir, currentExe, Version);
+            report("Готово", 1);
+            Log.Write("install ok: " + dir);
+        }
+
+        try
+        {
+            if (silent)
+            {
+                Work((_, _) => { });
+                return 0;
+            }
+
+            var details = new List<string> { $"Версия {Version}  ·  {dir}" };
+            if (needRuntime) details.Add($".NET {DotnetMajor} Desktop Runtime будет загружен с сайта Microsoft (≈ 60 МБ).");
+            details.Add("Права администратора не нужны.");
+
+            var state = new GuiState
+            {
+                Heading = reinstall ? "Переустановить Loreforge" : "Установить Loreforge",
+                Text = "Студия мироздателя для писателей: рукопись, кодекс и связи вашего мира.",
+                Detail = string.Join("\n", details),
+                Primary = reinstall ? "Переустановить" : "Установить",
+                Secondary = "Отмена",
+            };
+            state.OnPrimary = () => Gui.RunWork(
+                "Устанавливаю Loreforge", "Это займёт несколько секунд.",
+                Work,
+                onSuccess: () => Gui.Set(s =>
+                {
+                    s.Heading = "Готово!";
+                    s.Text = "Loreforge установлен. Ярлыки — в меню «Пуск» и на рабочем столе.";
+                    s.Detail = "";
+                    s.Progress = -1;
+                    s.Primary = "Запустить";
+                    s.Secondary = "Закрыть";
+                    s.OnPrimary = () => { Launch(currentExe); Gui.Close(); };
+                    s.OnSecondary = Gui.Close;
+                }));
+            state.OnSecondary = Gui.Close;
+
+            Gui.Run(state);
+            return 0;
+        }
+        finally
+        {
+            Files.TryDelete(zipPath);
+        }
     }
 
     // ─────────────────────────── Обновление ───────────────────────────
 
-    private static int ApplyUpdate(string zipPath, int pid, bool restart)
+    private static int ApplyUpdate(string zipPath, int pid, bool restart, bool silent)
     {
         var dir = AppContext.BaseDirectory.TrimEnd('\\', '/');
         if (!Directory.Exists(Path.Combine(dir, "current")))
@@ -117,19 +167,52 @@ internal static class Program
         if (!File.Exists(zipPath))
             throw new FileNotFoundException("Файл обновления не найден", zipPath);
 
-        AppProcess.WaitForExit(pid, TimeSpan.FromSeconds(60));
-        AppProcess.CloseAll(dir);
-
-        Layout.Swap(dir, zipPath);
-        Files.TryDelete(zipPath);
-
         var exe = Path.Combine(dir, "current", AppExe);
-        var newVersion = FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0] ?? Version;
-        Registration.UpdateVersion(newVersion);
-        Log.Write("update ok → " + newVersion);
 
-        if (restart)
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
+        void Work(Action<string, double> report)
+        {
+            report("Жду, пока Loreforge закроется…", 0.03);
+            AppProcess.WaitForExit(pid, TimeSpan.FromSeconds(60));
+            AppProcess.CloseAll(dir);
+
+            Layout.Swap(dir, zipPath, p => report("Распаковываю новую версию…", 0.08 + p * 0.82));
+            Files.TryDelete(zipPath);
+
+            var newVersion = FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0] ?? Version;
+            Registration.UpdateVersion(newVersion);
+            report($"Версия {newVersion} установлена", 1);
+            Log.Write("update ok → " + newVersion);
+        }
+
+        if (silent)
+        {
+            Work((_, _) => { });
+            if (restart) Launch(exe);
+            return 0;
+        }
+
+        var state = new GuiState { Busy = true, Heading = "Обновляю Loreforge", Progress = 0 };
+        Gui.Run(state, onShown: () => Gui.RunWork(
+            "Обновляю Loreforge", "Программа перезапустится сама через пару секунд.",
+            Work,
+            onSuccess: () =>
+            {
+                if (restart) Launch(exe);
+                Thread.Sleep(400);
+                Gui.Close();
+            },
+            onError: ex => Gui.Set(s =>
+            {
+                s.Busy = false;
+                s.Heading = "Обновление не удалось";
+                s.Text = ex.Message + "\nПредыдущая версия осталась на месте.";
+                s.Detail = "Подробности в журнале: " + Log.FilePath;
+                s.Progress = -1;
+                s.Primary = "Запустить Loreforge";
+                s.Secondary = "Закрыть";
+                s.OnPrimary = () => { if (File.Exists(exe)) Launch(exe); Gui.Close(); };
+                s.OnSecondary = Gui.Close;
+            })));
         return 0;
     }
 
@@ -141,28 +224,75 @@ internal static class Program
         if (!File.Exists(Path.Combine(dir, "current", AppExe)) && Directory.Exists(DefaultInstallDir))
             dir = DefaultInstallDir;
 
-        if (!silent && !Ui.Confirm($"Удалить {AppName}?\n\nВаши файлы миров (*.loreforge) останутся на месте."))
-            return 0;
+        var removed = false;
 
-        AppProcess.CloseAll(dir);
-        Shell.RemoveShortcuts();
-        Registration.Unregister();
-
-        foreach (var sub in new[] { "current", "current.new", "current.old" })
-            Files.TryDeleteDir(Path.Combine(dir, sub));
-
-        // Себя удалить нельзя, пока работаем: поручаем это cmd через пару секунд
-        Process.Start(new ProcessStartInfo("cmd.exe",
-            $"/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{dir}\"")
+        void Work(Action<string, double> report)
         {
-            CreateNoWindow = true,
-            UseShellExecute = false,
-            WorkingDirectory = Path.GetTempPath(),
-        });
+            report("Закрываю Loreforge…", 0.1);
+            AppProcess.CloseAll(dir);
+            report("Убираю ярлыки и записи в реестре…", 0.35);
+            Shell.RemoveShortcuts();
+            Registration.Unregister();
+            report("Удаляю файлы…", 0.6);
+            foreach (var sub in new[] { "current", "current.new", "current.old" })
+                Files.TryDeleteDir(Path.Combine(dir, sub));
+            report("Готово", 1);
+            removed = true;
+            Log.Write("uninstall ok");
+        }
 
-        Log.Write("uninstall ok");
-        if (!silent) Ui.Info($"{AppName} удалён.");
+        if (silent)
+        {
+            Work((_, _) => { });
+        }
+        else
+        {
+            var state = new GuiState
+            {
+                Heading = "Удалить Loreforge?",
+                Text = "Программа будет удалена с компьютера. Ваши миры (*.loreforge) останутся на месте.",
+                Detail = dir,
+                Primary = "Удалить",
+                Secondary = "Отмена",
+                Danger = true,
+            };
+            state.OnPrimary = () => Gui.RunWork("Удаляю Loreforge", "Это быстро.", Work,
+                onSuccess: () => Gui.Set(s =>
+                {
+                    s.Danger = false;
+                    s.Heading = "Loreforge удалён";
+                    s.Text = "Спасибо, что писали вместе с нами. Ваши миры остались на месте.";
+                    s.Detail = "";
+                    s.Progress = -1;
+                    s.Primary = "Закрыть";
+                    s.Secondary = null;
+                    s.OnPrimary = Gui.Close;
+                }));
+            state.OnSecondary = Gui.Close;
+            Gui.Run(state);
+        }
+
+        // Себя удалить нельзя, пока работаем: поручаем это cmd после выхода
+        if (removed)
+        {
+            Process.Start(new ProcessStartInfo("cmd.exe",
+                $"/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{dir}\"")
+            {
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetTempPath(),
+            });
+        }
         return 0;
+    }
+
+    private static void Launch(string exe)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
+        }
+        catch (Exception ex) { Log.Write("Launch: " + ex.Message); }
     }
 
     // ─────────────────────────── Аргументы ───────────────────────────
@@ -179,7 +309,7 @@ internal static class Program
 /// <summary>Атомарная подмена папки current.</summary>
 internal static class Layout
 {
-    public static void Swap(string dir, string zipPath)
+    public static void Swap(string dir, string zipPath, Action<double>? progress = null)
     {
         var current = Path.Combine(dir, "current");
         var next = Path.Combine(dir, "current.new");
@@ -188,7 +318,7 @@ internal static class Layout
         Files.TryDeleteDir(next);
         Files.TryDeleteDir(old);
 
-        ZipFile.ExtractToDirectory(zipPath, next, overwriteFiles: true);
+        Extract(zipPath, next, progress);
         if (!File.Exists(Path.Combine(next, Program.AppExe)))
         {
             Files.TryDeleteDir(next);
@@ -210,6 +340,26 @@ internal static class Layout
         }
 
         Files.TryDeleteDir(old);
+        progress?.Invoke(1);
+    }
+
+    private static void Extract(string zipPath, string target, Action<double>? progress)
+    {
+        Directory.CreateDirectory(target);
+        var root = Path.GetFullPath(target) + Path.DirectorySeparatorChar;
+        using var zip = ZipFile.OpenRead(zipPath);
+        long total = Math.Max(1, zip.Entries.Sum(e => e.Length)), done = 0;
+        foreach (var entry in zip.Entries)
+        {
+            var path = Path.GetFullPath(Path.Combine(target, entry.FullName));
+            if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Недопустимый путь в архиве: " + entry.FullName);
+            if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(path); continue; }
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            entry.ExtractToFile(path, overwrite: true);
+            done += entry.Length;
+            progress?.Invoke((double)done / total);
+        }
     }
 }
 

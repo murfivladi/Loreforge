@@ -47,17 +47,33 @@ internal static class Runtime
         return false;
     }
 
-    public static void Install(int major)
+    public static void Install(int major, Action<string, double>? report = null)
     {
         var url = $"https://aka.ms/dotnet/{major}.0/windowsdesktop-runtime-win-x64.exe";
         var file = Path.Combine(Path.GetTempPath(), $"windowsdesktop-runtime-{major}-win-x64.exe");
         Log.Write("download runtime: " + url);
 
         using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
-        using (var src = http.GetStreamAsync(url).GetAwaiter().GetResult())
-        using (var dst = File.Create(file))
-            src.CopyTo(dst);
+        using (var resp = http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+        {
+            resp.EnsureSuccessStatusCode();
+            var total = resp.Content.Headers.ContentLength ?? 0;
+            using var src = resp.Content.ReadAsStream();
+            using var dst = File.Create(file);
+            var buffer = new byte[81920];
+            long done = 0;
+            int read;
+            while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                dst.Write(buffer, 0, read);
+                done += read;
+                if (total > 0)
+                    report?.Invoke($"Загружаю .NET {major} Desktop Runtime… {done / 1048576} из {total / 1048576} МБ",
+                        0.8 * done / total);
+            }
+        }
 
+        report?.Invoke($"Устанавливаю .NET {major} Desktop Runtime — подтвердите запрос Windows…", 0.85);
         using var p = Process.Start(new ProcessStartInfo(file, "/install /quiet /norestart")
         {
             UseShellExecute = true,

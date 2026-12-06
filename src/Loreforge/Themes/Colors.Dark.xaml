@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Палитра: Dark -->
+    <Color x:Key="ShadowColor">#000000</Color>
+    <Color x:Key="AccentColor">#D9AE5B</Color>
+    <SolidColorBrush x:Key="Bg0" Color="#131218" />
+    <SolidColorBrush x:Key="Bg1" Color="#18171F" />
+    <SolidColorBrush x:Key="Bg2" Color="#201F28" />
+    <SolidColorBrush x:Key="Bg3" Color="#282733" />
+    <SolidColorBrush x:Key="Bg4" Color="#363543" />
+    <SolidColorBrush x:Key="Line" Color="#2A2934" />
+    <SolidColorBrush x:Key="LineStrong" Color="#3B3A48" />
+    <SolidColorBrush x:Key="Text" Color="#ECEAF3" />
+    <SolidColorBrush x:Key="TextMuted" Color="#A29FB0" />
+    <SolidColorBrush x:Key="TextFaint" Color="#6F6C7E" />
+    <SolidColorBrush x:Key="Accent" Color="#D9AE5B" />
+    <SolidColorBrush x:Key="AccentHover" Color="#E6BE70" />
+    <SolidColorBrush x:Key="AccentPressed" Color="#C49A48" />
+    <SolidColorBrush x:Key="AccentText" Color="#1B1407" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#33D9AE5B" />
+    <SolidColorBrush x:Key="AccentLine" Color="#99D9AE5B" />
+    <SolidColorBrush x:Key="Paper" Color="#1A1921" />
+    <SolidColorBrush x:Key="Danger" Color="#E5534B" />
+    <SolidColorBrush x:Key="DangerHover" Color="#EE6A62" />
+    <SolidColorBrush x:Key="DangerSoft" Color="#33E5534B" />
+    <SolidColorBrush x:Key="Overlay" Color="#A6000000" />
+    <SolidColorBrush x:Key="SegmentOn" Color="#3A3946" />
+    <SolidColorBrush x:Key="CaptionCloseHover" Color="#C42B1C" />
+</ResourceDictionary>
